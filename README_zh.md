@@ -10,8 +10,16 @@
 
 `envmolbench` 提供统一的 API，用于加载分子数据集、划分数据、训练模型、评估预测结果，以及计算结构-活性景观粗糙度（roughness）和共形不确定性校准（conformal prediction）。只需 `import envmolbench as eb` 即可使用全部功能。
 
-**项目网站：** [www.ai4env.world/envmolbench](https://www.ai4env.world/envmolbench/)  
-**GitHub：** [github.com/AI4-LH/envmolbench](https://github.com/AI4-LH/envmolbench)
+**项目网站：** [envmolbench.com](https://envmolbench.com) · [www.ai4env.world/envmolbench](https://www.ai4env.world/envmolbench/)  
+**GitHub：** [github.com/AI4-LH/envmolbench](https://github.com/AI4-LH/envmolbench)  
+**论文：** Li, H.; Wu, Z.; Zhong, S. *Activity Landscape Roughness Anticipates Machine-Learning Reliability Across Environmental Chemistry Endpoints.* **Environ. Sci. Technol.** 2026. [doi:10.1021/acs.est.6c06820](https://pubs.acs.org/doi/10.1021/acs.est.6c06820)
+
+本仓库包含两部分：
+
+| 目录 | 说明 |
+|---|---|
+| [`envmolbench/`](envmolbench/) | 可通过 pip 安装的 `envmolbench` Python 包：数据集、特征化、模型、拆分、指标、景观粗糙度、共形预测 |
+| [`est_paper_code/`](est_paper_code/) | ES&T 论文的核心代码：模型训练流程、基准分析、审稿修订阶段的补充分析——见 [复现论文](#复现-est-论文) |
 
 ---
 
@@ -422,17 +430,99 @@ envmolbench-batch --model rf,xgboost --split scaffold
 
 ---
 
+## 复现 ES&T 论文
+
+[`est_paper_code/`](est_paper_code/) 仅包含复现论文中模型训练、非绘图类基准分析以及审稿修订阶段补充分析所需的代码。绘图、原始数据、训练权重、预测文件和生成结果**不**包含在内；可在包目录内用 `sha256sum -c MANIFEST.sha256` 校验文件完整性。
+
+```text
+est_paper_code/
+├── model_training/
+│   ├── non_pretrained/                  # models trained from scratch
+│   │   ├── ml_pipeline/                 # features, deterministic splits, TPE search, evaluation, export
+│   │   ├── gnn_suite/                   # GCN / MPNN
+│   │   ├── train_classical_ml.ipynb     # RF / XGBoost / CatBoost / SVM / Ridge / Lasso / LR
+│   │   ├── train_gnn.ipynb              # GCN / MPNN
+│   │   └── train_cnn_resnet18.ipynb     # ResNet18 on molecular images
+│   └── pretrained/                      # ChemBERTa-2, Chemprop/CheMeleon, Uni-Mol fine-tuning
+├── benchmark_analysis/                  # scaffold / overlap / roughness / split-consistency /
+│                                        # balanced-accuracy / conformal / pharma-to-env extrapolation
+├── revision_analysis/                   # training-partition roughness, sensitivity analyses, split audit,
+│                                        # method rankings, foundation-model summary, cliff ablation, BH-FDR
+├── config/cliff_ablation_model_settings.csv
+├── requirements.txt
+├── MANIFEST.sha256
+└── README.md                            # full details, required inputs, run order
+```
+
+**环境安装**
+
+```bash
+cd est_paper_code
+pip install -r requirements.txt
+```
+
+**所需输入（不包含在内）**——按原始目录结构放在 `est_paper_code/` 下：
+
+1. 各端点 CSV：`data_raw/datasets/<endpoint>.csv`，含 `smiles` 与 `label` 列（可用 `eb.download_all_datasets()` 或从官网下载）。
+2. 汇总基准结果：`data_raw/data/combined_benchmarks.json`。
+3. 最佳性能表：`analysis/sali_nndr/cls_nndr_results.csv`、`analysis/sali_nndr/reg_sali_results.csv`。
+4. 集成校准输入：`analysis/conformal_from_predictions/conformal_calibration_results_classification.csv`。
+
+**修订分析运行顺序**（输出写入 `est_paper_code/revision_outputs/`）：
+
+```bash
+cd est_paper_code/revision_analysis
+python run_training_roughness.py
+python run_fingerprint_sensitivity.py
+python run_additional_sensitivity.py
+python run_split_audit.py
+python finalize_split_audit.py
+python run_threshold_sensitivity.py
+python summarize_regressions.py
+python run_method_rankings.py
+python run_foundation_summary.py
+python run_foundation_summary_balanced.py
+python run_cliff_ablation.py
+python run_fdr_correction.py
+```
+
+**可复现性说明**
+
+- 固定随机种子：42
+- 主要表示：ECFP4 / Morgan 半径 2，2,048 位
+- 主拆分：一次确定性的 Bemis–Murcko 80/10/10 训练/验证/测试拆分
+- 回归标签与粗糙度归一化仅使用训练集数值
+- `run_cliff_ablation.py` 为最终的 cliff 消融入口（XGBoost 2.1.4，预设配置，不做端点特定的 TPE 搜索）
+
+完整说明（含 `revision_analysis/` 每个脚本的作用表）见 [`est_paper_code/README.md`](est_paper_code/README.md)。
+
+---
+
 ## 引用
 
-如果您在研究中使用了 `envmolbench`，请引用：
+如果您在研究中使用了 `envmolbench` 或本基准，请引用论文：
 
 ```bibtex
-@software{envmolbench2025,
+@article{li2026envmolbench,
+  title   = {Activity Landscape Roughness Anticipates Machine-Learning Reliability
+             Across Environmental Chemistry Endpoints},
+  author  = {Li, Haoyang and Wu, Zeting and Zhong, Shifa},
+  journal = {Environmental Science \& Technology},
+  year    = {2026},
+  doi     = {10.1021/acs.est.6c06820},
+  url     = {https://pubs.acs.org/doi/10.1021/acs.est.6c06820}
+}
+```
+
+引用软件本身：
+
+```bibtex
+@software{envmolbench_software,
   title   = {envmolbench: A Molecular Property Prediction Benchmarking Framework},
-  author  = {EnvMolBench Team},
-  year    = {2025},
+  author  = {Li, Haoyang and Wu, Zeting and Zhong, Shifa},
+  year    = {2026},
   url     = {https://github.com/AI4-LH/envmolbench},
-  version = {0.1.0},
+  version = {0.1.2},
 }
 ```
 

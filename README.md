@@ -10,8 +10,16 @@
 
 `envmolbench` provides a unified API for loading molecular datasets, splitting data, training models, evaluating predictions, and computing landscape roughness and conformal uncertainty calibration — all with a single `import envmolbench as eb`.
 
-**Website:** [www.ai4env.world/envmolbench](https://www.ai4env.world/envmolbench/)  
-**GitHub:** [github.com/AI4-LH/envmolbench](https://github.com/AI4-LH/envmolbench)
+**Website:** [envmolbench.com](https://envmolbench.com) · [www.ai4env.world/envmolbench](https://www.ai4env.world/envmolbench/)  
+**GitHub:** [github.com/AI4-LH/envmolbench](https://github.com/AI4-LH/envmolbench)  
+**Paper:** Li, H.; Wu, Z.; Zhong, S. *Activity Landscape Roughness Anticipates Machine-Learning Reliability Across Environmental Chemistry Endpoints.* **Environ. Sci. Technol.** 2026. [doi:10.1021/acs.est.6c06820](https://pubs.acs.org/doi/10.1021/acs.est.6c06820)
+
+This repository contains two parts:
+
+| Directory | What it is |
+|---|---|
+| [`envmolbench/`](envmolbench/) | The pip-installable `envmolbench` Python package: datasets, featurizers, models, splits, metrics, landscape roughness, conformal prediction |
+| [`est_paper_code/`](est_paper_code/) | Core code of the ES&T paper: model-training workflows, benchmark analyses, and the revision analyses — see [Reproducing the paper](#reproducing-the-est-paper) |
 
 ---
 
@@ -417,17 +425,99 @@ envmolbench-batch --model rf,xgboost --split scaffold
 
 ---
 
+## Reproducing the ES&T Paper
+
+[`est_paper_code/`](est_paper_code/) contains only the code needed to reproduce the paper's model training, non-graphical benchmark analyses, and the reviewer-requested revision analyses. Plotting, raw data, trained weights, prediction files, and generated results are **not** included; file integrity can be checked with `sha256sum -c MANIFEST.sha256` inside the package.
+
+```text
+est_paper_code/
+├── model_training/
+│   ├── non_pretrained/                  # models trained from scratch
+│   │   ├── ml_pipeline/                 # features, deterministic splits, TPE search, evaluation, export
+│   │   ├── gnn_suite/                   # GCN / MPNN
+│   │   ├── train_classical_ml.ipynb     # RF / XGBoost / CatBoost / SVM / Ridge / Lasso / LR
+│   │   ├── train_gnn.ipynb              # GCN / MPNN
+│   │   └── train_cnn_resnet18.ipynb     # ResNet18 on molecular images
+│   └── pretrained/                      # ChemBERTa-2, Chemprop/CheMeleon, Uni-Mol fine-tuning
+├── benchmark_analysis/                  # scaffold / overlap / roughness / split-consistency /
+│                                        # balanced-accuracy / conformal / pharma-to-env extrapolation
+├── revision_analysis/                   # training-partition roughness, sensitivity analyses, split audit,
+│                                        # method rankings, foundation-model summary, cliff ablation, BH-FDR
+├── config/cliff_ablation_model_settings.csv
+├── requirements.txt
+├── MANIFEST.sha256
+└── README.md                            # full details, required inputs, run order
+```
+
+**Setup**
+
+```bash
+cd est_paper_code
+pip install -r requirements.txt
+```
+
+**Required inputs (not included)** — place them under `est_paper_code/` using the original layout:
+
+1. Endpoint CSVs: `data_raw/datasets/<endpoint>.csv` with `smiles` and `label` columns (download with `eb.download_all_datasets()` or from the website).
+2. Aggregated benchmark results: `data_raw/data/combined_benchmarks.json`.
+3. Best-performance tables: `analysis/sali_nndr/cls_nndr_results.csv`, `analysis/sali_nndr/reg_sali_results.csv`.
+4. Ensemble calibration input: `analysis/conformal_from_predictions/conformal_calibration_results_classification.csv`.
+
+**Revision-analysis run order** (outputs go to `est_paper_code/revision_outputs/`):
+
+```bash
+cd est_paper_code/revision_analysis
+python run_training_roughness.py
+python run_fingerprint_sensitivity.py
+python run_additional_sensitivity.py
+python run_split_audit.py
+python finalize_split_audit.py
+python run_threshold_sensitivity.py
+python summarize_regressions.py
+python run_method_rankings.py
+python run_foundation_summary.py
+python run_foundation_summary_balanced.py
+python run_cliff_ablation.py
+python run_fdr_correction.py
+```
+
+**Reproducibility notes**
+
+- Deterministic seed: 42
+- Primary representation: ECFP4 / Morgan radius 2, 2,048 bits
+- Main split: one deterministic Bemis–Murcko 80/10/10 train/validation/test split
+- Regression labels and roughness normalization use training values only
+- `run_cliff_ablation.py` is the final cliff-ablation entry point (XGBoost 2.1.4, prespecified configuration, no endpoint-specific TPE search)
+
+See [`est_paper_code/README.md`](est_paper_code/README.md) for the complete description, including a table of every `revision_analysis/` script.
+
+---
+
 ## Citation
 
-If you use `envmolbench` in your research, please cite:
+If you use `envmolbench` or the benchmark in your research, please cite the paper:
 
 ```bibtex
-@software{envmolbench2025,
+@article{li2026envmolbench,
+  title   = {Activity Landscape Roughness Anticipates Machine-Learning Reliability
+             Across Environmental Chemistry Endpoints},
+  author  = {Li, Haoyang and Wu, Zeting and Zhong, Shifa},
+  journal = {Environmental Science \& Technology},
+  year    = {2026},
+  doi     = {10.1021/acs.est.6c06820},
+  url     = {https://pubs.acs.org/doi/10.1021/acs.est.6c06820}
+}
+```
+
+To cite the software itself:
+
+```bibtex
+@software{envmolbench_software,
   title   = {envmolbench: A Molecular Property Prediction Benchmarking Framework},
-  author  = {EnvMolBench Team},
-  year    = {2025},
+  author  = {Li, Haoyang and Wu, Zeting and Zhong, Shifa},
+  year    = {2026},
   url     = {https://github.com/AI4-LH/envmolbench},
-  version = {0.1.0},
+  version = {0.1.2},
 }
 ```
 

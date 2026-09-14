@@ -1,0 +1,14 @@
+component,setting,value,rationale
+representation,ECFP4,"Morgan radius 2; 2,048 bits",Common fixed representation for the paired diagnostic ablation
+model,XGBoost version,2.1.4,Reproducible implementation
+model,n_estimators,"2,000 (upper bound)",Allows validation-based early stopping before the cap
+model,max_depth,6,Prespecified common tree depth
+model,learning_rate,0.05,Prespecified common shrinkage rate
+model,subsample,0.8,Prespecified common row subsampling
+model,colsample_bytree,0.8,Prespecified common feature subsampling
+model,random_state,42,Reproducibility
+model,classification eval_metric,logloss,Validation-based early stopping
+model,regression eval_metric,rmse,Validation-based early stopping
+model,early_stopping_rounds,50,Uses the unchanged 10% validation partition
+optimization,new TPE trials,0,"Preserves the paired data-ablation contrast; not an absolute-performance optimization"
+comparison,parameter sharing,"Identical between baseline and Condition B",Avoids confounding cliff removal with condition-specific retuning

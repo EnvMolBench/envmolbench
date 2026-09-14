@@ -1,0 +1,29 @@
+# Core tabular/statistical analysis
+numpy
+pandas
+scipy
+scikit-learn
+rdkit
+xgboost==2.1.4
+joblib
+openpyxl
+
+# Main non-pretrained benchmark
+hyperopt
+catboost
+torch
+torch-geometric
+dgl
+dgllife
+fastai
+mordred
+
+# Pretrained-model workflows
+transformers
+datasets
+chemprop
+lightning
+unimol-tools
+
+# Notebook execution
+jupyter
